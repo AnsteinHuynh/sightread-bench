@@ -20,6 +20,9 @@ REPO = Path(__file__).resolve().parents[1]
 NAME_FRAGMENTS = ["anstein", "huynh", "kerok"]  # checked in GT free-text only (attribution URLs are fine)
 FORBIDDEN_TERMS = ["hau" + "hau"]  # model term: never appears anywhere public (split so this file stays clean)
 PUBLIC_DIRS = ["packs", "leaderboard", "space", "docs", "src", "tests", "tools"]  # audit targets
+EXCLUDED_DIRS = {"Stockfish", "__pycache__", ".pytest_cache"}  # vendored third-party
+# trees + caches: local-only, not project content (their upstream docs would
+# false-positive the pattern scan and are never published by this project)
 PATTERNS = {
     "email": r"[\w.+-]+@[\w-]+\.[\w.]+",
     "url": r"https?://\S+",
@@ -27,6 +30,19 @@ PATTERNS = {
     "long-digit-ID": r"\b\d{7,}\b",
     "id-label": r"[Ff]riend\s*ID|[Uu]ser\s*(?:name|ID)|player\s*ID",
 }
+
+
+def _walk(base: Path):
+    """Yield files under base, pruning excluded directories (deterministic order)."""
+    stack = [base]
+    while stack:
+        d = stack.pop()
+        for p in sorted(d.iterdir()):
+            if p.is_dir():
+                if p.name not in EXCLUDED_DIRS:
+                    stack.append(p)
+            else:
+                yield p
 
 
 def audit_public() -> None:
@@ -45,7 +61,7 @@ def audit_public() -> None:
         if any(n in text.lower() for n in NAME_FRAGMENTS):
             issues.append(f"{rel}: contains a name fragment")
     for d in PUBLIC_DIRS:
-        for f in (REPO / d).rglob("*"):
+        for f in _walk(REPO / d):
             if f.is_file() and f.suffix in {".md", ".py", ".csv", ".html", ".json", ".yaml", ".toml", ".txt", ".jsonl"}:
                 t = f.read_text(encoding="utf-8", errors="ignore")
                 for n in FORBIDDEN_TERMS:
