@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Eval artifacts
+results/
+!packs/**/gt/*.json
+
+# Pack images stay local (game screenshots are copyrighted by their platforms)
+packs/*/images/
+
+# Secrets
+.env
+models.yaml
+!models.example.yaml
+.gitignoreme-*
+*.token
+.pypi*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Session handoff docs (HSP) - local context dumps, not part of the repo
+*-session-handoff.md
+
+.tokens/
+# Private project docs + history archive (local-only by design)
+history/
+AGENTS.md
+TODO.md
+docs/NAMECLAIMS.md
+
+# Generated Space upload copy (leaderboard/results.csv is the home)
+space/results.csv

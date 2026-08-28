@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sightread"
+version = "0.0.1"
+description = "Name reserved by SightRead - install sightread-bench for the actual benchmark."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "AnsteinHuynh" }]
+dependencies = ["sightread-bench>=0.1.0"]
+
+[project.urls]
+Repository = "https://github.com/AnsteinHuynh/sightread-bench"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

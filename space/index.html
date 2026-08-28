@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SightRead Leaderboard - can your VLM read the board?</title>
+<style>
+  :root { --ink:#1a1d29; --muted:#6b7280; --line:#e5e7eb; --accent:#4f46e5; --bar:#818cf8; --warn:#dc2626; }
+  * { box-sizing: border-box; }
+  body { font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; color: var(--ink);
+         max-width: 1060px; margin: 0 auto; padding: 2.2rem 1.2rem 4rem; line-height: 1.55; }
+  h1 { font-size: 1.7rem; margin: 0 0 .3rem; }
+  h2 { font-size: 1.15rem; margin: 2.2rem 0 .6rem; }
+  .tag { color: var(--muted); font-size: 1.02rem; margin: 0 0 1.2rem; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .links { margin-bottom: 1.6rem; font-size: .95rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: .55rem .7rem; text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: #f9fafb; }
+  .model { font-family: ui-monospace, Consolas, monospace; font-size: .86rem; }
+  .rank { color: var(--muted); font-weight: 700; }
+  .free { background: #ecfdf5; color: #047857; font-size: .72rem; padding: .1rem .4rem; border-radius: 4px; margin-left: .35rem; }
+  .bar-row { display: grid; grid-template-columns: 170px 1fr 64px; gap: .7rem; align-items: center; margin: .28rem 0; font-size: .85rem; }
+  .bar-track { background: #f1f2f6; border-radius: 5px; height: 16px; overflow: hidden; }
+  .bar-fill { background: var(--bar); height: 100%; border-radius: 5px; }
+  .hardest .bar-fill { background: #f87171; }
+  .note { color: var(--muted); font-size: .88rem; border-left: 3px solid var(--line); padding-left: .9rem; margin-top: 1.4rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .82rem; }
+</style>
+</head>
+<body>
+<h1><img src="logo.png" alt="SightRead logo" style="width:64px;height:64px;border-radius:14px;vertical-align:-14px;margin-right:.55rem;"> SightRead Leaderboard</h1>
+<p class="tag">Can a vision-language model <em>read the board</em> at first sight? Exact game-state
+extraction from screenshots &mdash; 22 fields per state, scored exactly. Not play; <strong>see</strong>.</p>
+<p class="links">
+  <a href="https://github.com/AnsteinHuynh/sightread-bench">GitHub</a> &nbsp;·&nbsp;
+  <a href="https://huggingface.co/datasets/sightread-bench/mahjong-v0.1">Dataset</a> &nbsp;·&nbsp;
+  <a href="https://pypi.org/project/sightread-bench">pip install sightread-bench</a>
+</p>
+
+<h2>Mahjong pack v0.1 &mdash; 5 models &times; 6 screenshots &times; 3 runs</h2>
+<table>
+<thead><tr>
+  <th>#</th><th>Model</th><th class="num">Field acc (mean&plusmn;sd)</th><th class="num">Hand F1</th>
+  <th class="num">Perfect</th><th class="num">Grounding fails</th><th class="num">Flip rate</th>
+  <th class="num">Latency</th><th class="num">$/call</th><th class="num">Calls</th>
+</tr></thead>
+<tbody>
+<tr><td class="rank">1</td><td class="model">qwen3.8-27b</td><td class="num"><strong>89.4%</strong> ± 7.3%</td><td class="num">90.3%</td><td class="num">2</td><td class="num" style="color:var(--warn)">1</td><td class="num">10%</td><td class="num">246s</td><td class="num">$0.035</td><td class="num">18/18</td></tr>
+<tr><td class="rank">2</td><td class="model">qwen3.8-27b-local-base-q5_k_m <span class="free">free GPU</span></td><td class="num"><strong>84.8%</strong> ± 9.6%</td><td class="num">95.2%</td><td class="num">0</td><td class="num" style="">0</td><td class="num">7%</td><td class="num">359s</td><td class="num">$0.000</td><td class="num">9/11</td></tr>
+<tr><td class="rank">3</td><td class="model">glm-5.3-flash</td><td class="num"><strong>74.7%</strong> ± 13.8%</td><td class="num">85.1%</td><td class="num">1</td><td class="num" style="">0</td><td class="num">17%</td><td class="num">219s</td><td class="num">$0.008</td><td class="num">18/18</td></tr>
+<tr><td class="rank">4</td><td class="model">deepseek-v4-flash-vision-exp</td><td class="num"><strong>70.5%</strong> ± 10.5%</td><td class="num">59.4%</td><td class="num">0</td><td class="num" style="color:var(--warn)">5</td><td class="num">22%</td><td class="num">39s</td><td class="num">$0.003</td><td class="num">18/18</td></tr>
+<tr><td class="rank">5</td><td class="model">glm-5v-turbo</td><td class="num"><strong>66.4%</strong> ± 15.5%</td><td class="num">62.6%</td><td class="num">0</td><td class="num" style="color:var(--warn)">5</td><td class="num">11%</td><td class="num">46s</td><td class="num">$0.013</td><td class="num">18/18</td></tr>
+</tbody>
+</table>
+
+<div class="cols">
+  <div>
+    <h2>Hardest fields (pooled)</h2>
+    <div class="bar-row hardest"><span>hand</span><span class="bar-track"><span class="bar-fill" style="width:26%"></span></span><span class="num">25.9%</span></div>
+<div class="bar-row hardest"><span>dora_indicator</span><span class="bar-track"><span class="bar-fill" style="width:41%"></span></span><span class="num">40.7%</span></div>
+<div class="bar-row hardest"><span>dora_value</span><span class="bar-track"><span class="bar-fill" style="width:42%"></span></span><span class="num">42.0%</span></div>
+<div class="bar-row hardest"><span>seat_right_wind</span><span class="bar-track"><span class="bar-fill" style="width:48%"></span></span><span class="num">48.1%</span></div>
+<div class="bar-row hardest"><span>seat_top_wind</span><span class="bar-track"><span class="bar-fill" style="width:48%"></span></span><span class="num">48.1%</span></div>
+<div class="bar-row"><span>seat_left_wind</span><span class="bar-track"><span class="bar-fill" style="width:52%"></span></span><span class="num">51.9%</span></div>
+<div class="bar-row"><span>disc_left</span><span class="bar-track"><span class="bar-fill" style="width:54%"></span></span><span class="num">54.3%</span></div>
+<div class="bar-row"><span>seat_me_wind</span><span class="bar-track"><span class="bar-fill" style="width:57%"></span></span><span class="num">56.8%</span></div>
+<div class="bar-row"><span>disc_top</span><span class="bar-track"><span class="bar-fill" style="width:63%"></span></span><span class="num">63.0%</span></div>
+<div class="bar-row"><span>disc_right</span><span class="bar-track"><span class="bar-fill" style="width:80%"></span></span><span class="num">80.2%</span></div>
+<div class="bar-row"><span>call_top</span><span class="bar-track"><span class="bar-fill" style="width:84%"></span></span><span class="num">84.0%</span></div>
+<div class="bar-row"><span>tiles_left</span><span class="bar-track"><span class="bar-fill" style="width:94%"></span></span><span class="num">93.8%</span></div>
+<div class="bar-row"><span>room</span><span class="bar-track"><span class="bar-fill" style="width:94%"></span></span><span class="num">93.8%</span></div>
+<div class="bar-row"><span>seat_top_points</span><span class="bar-track"><span class="bar-fill" style="width:96%"></span></span><span class="num">96.3%</span></div>
+<div class="bar-row"><span>seat_me_points</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>seat_right_points</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>seat_left_points</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>round_wind</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>round_num</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>call_me</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>call_right</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+<div class="bar-row"><span>call_left</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="num">100.0%</span></div>
+    <p class="note">Exact-match rate per field over all models. The bottom of this chart is the
+    research: <strong>seat winds flip between runs while seat points score ~100%</strong> &mdash;
+    models read numbers fine but fail at <em>spatial rotation</em> (which badge belongs to which seat).
+    Populated discard piles are unsolved for every model.</p>
+  </div>
+  <div>
+    <h2>What makes this different</h2>
+    <p class="note"><strong>Grounding fails</strong> = the model echoed the example hand embedded in
+    the prompt (which matches NO screenshot) instead of reading the image &mdash; a per-model
+    honesty signal.</p>
+    <p class="note"><strong>Flip rate</strong> = share of model/image/field answers that changed
+    between identical runs: pure instability, rarely measured anywhere.</p>
+    <p class="note"><strong>Costs</strong> are historical per-call averages from the original run.
+    No models were re-run to build this page. A <strong>free local model</strong> holds the best
+    hand-reading score (F1 95.2%).</p>
+  </div>
+</div>
+
+<footer>Generated by the SightRead pipeline &middot; MIT &middot; scores only, raw model outputs are never published</footer>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Copy to models.yaml (gitignored - keeps any private endpoints out of git).
+# All models use the OpenAI-compatible chat/completions transport; local
+# llama-server exposes the same API at /v1, so one code path serves both.
+#
+# Settings philosophy (from the original benchmark): use each provider's
+# RECOMMENDED settings verbatim; 3 runs measure sampling variance.
+
+models:
+  - label: qwen3.8-27b
+    provider: qwen            # must match a key in sightread/cost.py PRICING
+    base_url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+    api_key_env: QWEN_API_KEY
+    model: qwen3.8-27b
+    max_tokens: 16384
+    timeout_s: 900
+    params: { temperature: 1.0, top_p: 0.95 }   # + provider extras merged as-is
+
+  - label: glm-5.3-flash
+    provider: glm
+    base_url: https://api.z.ai/api/paas/v4/chat/completions
+    api_key_env: ZAI_API_KEY
+    model: glm-5.3-flash
+    max_tokens: 32768
+    timeout_s: 900
+    params: { temperature: 1.0, top_p: 0.95 }
+
+  - label: qwen3.8-27b-local-base-q5_k_m
+    provider: local
+    local: true               # $0 - own GPU
+    base_url: http://127.0.0.1:5006/v1
+    api_key: none
+    model: qwen3.8-27b
+    max_tokens: 17500         # ctx ceiling: 22000 - ~3.7K prompt
+    timeout_s: 1800
+    params: { temperature: 1.0, top_p: 0.95 }

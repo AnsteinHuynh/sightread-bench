@@ -1,0 +1,29 @@
+{
+  "turn": "white",
+  "occupied_squares": {
+    "b4": "black-rook",
+    "c4": "black-bishop",
+    "d2": "white-queen",
+    "e2": "black-pawn",
+    "e3": "black-knight",
+    "e5": "white-bishop",
+    "g2": "black-king",
+    "g7": "black-pawn",
+    "h2": "black-pawn",
+    "h5": "white-king",
+    "h6": "white-bishop",
+    "h8": "black-knight"
+  },
+  "white_king_square": "h5",
+  "black_king_square": "g2",
+  "white_piece_count": 4,
+  "black_piece_count": 8,
+  "white_pawn_count": 0,
+  "black_pawn_count": 3,
+  "rank_1_pieces": [],
+  "a_file_count": 0,
+  "fen": "7n/6p1/7B/4B2K/1rb5/4n3/3Qp1kp/8 w - - 0 1",
+  "seed": "20260901:5",
+  "image": "chess-202609015.png",
+  "generator": "tools/render_chess.py v0.1"
+}

@@ -1,0 +1,27 @@
+{
+  "turn": "white",
+  "occupied_squares": {
+    "a1": "black-knight",
+    "c3": "white-knight",
+    "c7": "white-knight",
+    "d5": "black-rook",
+    "d7": "black-king",
+    "g3": "white-king",
+    "g4": "black-queen",
+    "g8": "black-knight"
+  },
+  "white_king_square": "g3",
+  "black_king_square": "d7",
+  "white_piece_count": 3,
+  "black_piece_count": 5,
+  "white_pawn_count": 0,
+  "black_pawn_count": 0,
+  "rank_1_pieces": [
+    "black-knight"
+  ],
+  "a_file_count": 1,
+  "fen": "6n1/2Nk4/8/3r4/6q1/2N3K1/8/n7 w - - 0 1",
+  "seed": "20260901:4",
+  "image": "chess-202609014.png",
+  "generator": "tools/render_chess.py v0.1"
+}

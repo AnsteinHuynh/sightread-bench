@@ -1,0 +1,55 @@
+{
+  "seat_me_wind": "west",
+  "seat_me_points": 25000,
+  "seat_right_wind": "north",
+  "seat_right_points": 25000,
+  "seat_left_wind": "south",
+  "seat_left_points": 25000,
+  "seat_top_wind": "east",
+  "seat_top_points": 25000,
+  "dora_indicator": "G",
+  "dora_value": "R",
+  "round_wind": "east",
+  "round_num": 1,
+  "tiles_left": 67,
+  "room": "Friendly Match - 4-Player South",
+  "hand": [
+    "6m",
+    "7m",
+    "2p",
+    "3p",
+    "1s",
+    "1s",
+    "2s",
+    "2s",
+    "3s",
+    "7s",
+    "9s",
+    "south",
+    "W",
+    "W"
+  ],
+  "disc_right": [],
+  "disc_left": [
+    "W"
+  ],
+  "disc_top": [
+    "north"
+  ],
+  "call_me": {
+    "actions": [],
+    "tiles": []
+  },
+  "call_right": {
+    "actions": [],
+    "tiles": []
+  },
+  "call_left": {
+    "actions": [],
+    "tiles": []
+  },
+  "call_top": {
+    "actions": [],
+    "tiles": []
+  }
+}
