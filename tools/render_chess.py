@@ -1,20 +1,24 @@
 """Deterministic chess board renderer + ground-truth generator for the
 SightRead chess pack (PIL only - no cairo/svg dependencies).
 
-Generates RANDOM legal-ish positions from a seeded RNG (seed stored in each
-GT json, so every image is reproducible byte-for-byte), renders them as PNG
-boards, and emits gt/*.json with all 10 pack fields plus passthrough keys
-(fen, seed, image, generator).
+v0.2: positions are sampled from SEEDED RANDOM CHESS PLAYOUTS. Each candidate
+plays legal moves (captures preferred) from the standard starting position
+with python-chess, and the walk stops once the piece count falls inside the
+target band. Every emitted position is therefore REACHABLE BY CONSTRUCTION:
+genuine pawn structures, genuine castling rights, no same-color bishop pairs
+unless a promotion actually produced them. (v0.1 placed random piece sets on
+an empty board with static-legality checks; a reviewer caught a technically-
+legal but impossible-looking same-color double-bishop position there, which
+is exactly the credibility hole playouts close.)
 
 Usage:
-  python tools/render_chess.py --out packs/chess --count 6 --seed 20260901
+  python tools/render_chess.py --out packs/chess --count 6 --seed 20260828
 
-Legality rules enforced (see report): both kings present and not adjacent,
-no pawns on ranks 1/8, at most 8 pawns per side, total pieces 8..28, side
-NOT to move is not in check. Each candidate position is additionally
-validated with python-chess board.status(); positions failing full FIDE
-validation (rare: e.g. bishops-on-one-color style exotic checks) are retried,
-and after RETRY_LIMIT attempts the minimum rule set above is accepted.
+Moves and stop decisions all come from the seeded RNG, so every image is
+reproducible byte-for-byte with the same python-chess major version (the
+render extra pins it). Positions must additionally pass board.is_valid()
+and be non-terminal (not mate/stalemate/draw-claimed). Pack distribution:
+half "busy" positions (20-28 pieces), half "sparse" (8-14 pieces).
 """
 
 from __future__ import annotations
@@ -27,7 +31,7 @@ from pathlib import Path
 import chess
 from PIL import Image, ImageDraw, ImageFont
 
-GENERATOR = "tools/render_chess.py v0.1"
+GENERATOR = "tools/render_chess.py v0.2 (playout)"
 
 # ---------------------------------------------------------------- rendering consts
 SQ = 105                                # square size in px
@@ -92,94 +96,49 @@ TOKEN = {  # python-chess Piece -> canonical pack token
 }
 
 RETRY_LIMIT = 500
+CAPTURE_BIAS = 0.75     # probability of taking a capture when one exists
+BAND_STOP_PROB = 0.35   # per-ply chance of stopping once inside the band
+MAX_PLIES = 600
 
 
 # ---------------------------------------------------------------- position generation
 
-def _piece_set(rng: random.Random, color: chess.Color) -> list[chess.PieceType]:
-    """Realistic random piece set for one side (no promotion exotics)."""
-    pieces = [chess.KING]
-    pieces += [chess.PAWN] * rng.randint(0, 8)
-    for pt, cap in ((chess.KNIGHT, 2), (chess.BISHOP, 2),
-                    (chess.ROOK, 2), (chess.QUEEN, 1)):
-        pieces += [pt] * rng.randint(0, cap)
-    return pieces
+def playout_position(seed: str | int, total_range: tuple[int, int]) -> chess.Board:
+    """Play a seeded random game from the standard starting position and
+    return a non-terminal mid-game position whose total piece count falls
+    in total_range.
 
-
-def generate_position(seed: str | int, total_range: tuple[int, int]
-                      ) -> tuple[chess.Board, str, bool]:
-    """Seeded random position.
-
-    Returns (board, turn, fully_validated). Enforced minimum rules: both
-    kings, kings not adjacent, no pawns on ranks 1/8, <=8 pawns/side,
-    side-not-to-move not in check. Attempts full board.status() validation
-    first and only relaxes to the minimum rules after RETRY_LIMIT tries.
+    Reachable by construction: every position arises from legal play, so
+    pawn structures, castling rights and promotions are all genuine. Piece
+    count decreases by at most one per ply, so the walk always enters the
+    band from above; a stop is accepted only when the board is fully valid.
     """
     rng = random.Random(str(seed))
     lo, hi = total_range
     for _ in range(RETRY_LIMIT):
-        white, black = _piece_set(rng, chess.WHITE), _piece_set(rng, chess.BLACK)
-        if lo <= len(white) + len(black) <= hi:
-            break
-    else:  # piece-count retry failed (cannot happen for 8..28) - clamp pawns
-        white = white[: max(1, lo // 2)]
-        black = black[: max(1, lo - len(white))]
-
-    for attempt in range(RETRY_LIMIT):
-        board = chess.Board(None)  # empty board, no castling/ep rights
-        squares = list(chess.SQUARES)
-        rng.shuffle(squares)
-        cursor = 0
-
-        # pawns first, restricted to ranks 2-7
-        pawn_squares = [s for s in squares if 2 <= chess.square_rank(s) + 1 <= 7]
-        rng.shuffle(pawn_squares)
-        used: set[int] = set()
-        for pieces in (white, black):
-            color = chess.WHITE if pieces is white else chess.BLACK
-            for pt in pieces:
-                if pt == chess.PAWN and pawn_squares:
-                    sq = pawn_squares.pop()
-                    board.set_piece_at(sq, chess.Piece(pt, color))
-                    used.add(sq)
-        for pieces in (white, black):
-            color = chess.WHITE if pieces is white else chess.BLACK
-            for pt in pieces:
-                if pt == chess.PAWN:
-                    continue
-                while cursor < 64 and squares[cursor] in used:
-                    cursor += 1
-                board.set_piece_at(squares[cursor], chess.Piece(pt, color))
-                used.add(squares[cursor])
-                cursor += 1
-
-        wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
-        if wk is None or bk is None:
-            continue
-        if max(abs(chess.square_file(wk) - chess.square_file(bk)),
-               abs(chess.square_rank(wk) - chess.square_rank(bk))) <= 1:
-            continue  # adjacent kings - retry
-
-        turn = chess.WHITE if rng.random() < 0.5 else chess.BLACK
-        board.turn = turn
-        # side NOT to move must not be in check (illegal "captured king" state)
-        opp_king = board.king(not turn)
-        if opp_king is not None and board.is_attacked_by(turn, opp_king):
-            continue
-
-        status = board.status()
-        if status == chess.STATUS_VALID:
-            return board, ("white" if turn == chess.WHITE else "black"), True
-        if attempt >= RETRY_LIMIT - 1:
-            # minimum rules are all satisfied; accept the exotic position
-            return board, ("white" if turn == chess.WHITE else "black"), False
-    raise RuntimeError("unreachable")
+        board = chess.Board()           # standard starting position
+        while board.ply() <= MAX_PLIES:
+            moves = list(board.legal_moves)
+            if not moves:
+                break                   # terminal position - fresh game
+            captures = [m for m in moves if board.is_capture(m)]
+            move = (rng.choice(captures) if captures and rng.random() < CAPTURE_BIAS
+                    else rng.choice(moves))
+            board.push(move)
+            n = len(board.piece_map())
+            if lo <= n <= hi and rng.random() < BAND_STOP_PROB:
+                if board.is_valid() and not board.is_game_over():
+                    return board
+                break                   # degenerate stop (rare) - fresh game
+            if n < lo:
+                break                   # walked through the band - fresh game
+    raise RuntimeError(
+        f"no playout position in {total_range} after {RETRY_LIMIT} games (seed={seed})")
 
 
 # ---------------------------------------------------------------- ground truth
 
-def build_gt(board: chess.Board, turn: str, seed, image_name: str,
-             fully_validated: bool = True) -> dict:
+def build_gt(board: chess.Board, turn: str, seed, image_name: str) -> dict:
     occupied = {chess.square_name(sq): TOKEN[(piece.piece_type, piece.color)]
                 for sq, piece in board.piece_map().items()}
     return {
@@ -197,7 +156,7 @@ def build_gt(board: chess.Board, turn: str, seed, image_name: str,
         "fen": board.fen(),
         "seed": seed,
         "image": image_name,
-        "generator": GENERATOR + ("" if fully_validated else " (relaxed-validation)"),
+        "generator": GENERATOR,
     }
 
 
@@ -250,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", default="packs/chess", help="pack directory")
     ap.add_argument("--count", type=int, default=6, help="number of positions")
-    ap.add_argument("--seed", type=int, default=20260901, help="base RNG seed")
+    ap.add_argument("--seed", type=int, default=20260828, help="base RNG seed")
     args = ap.parse_args(argv)
 
     pack = Path(args.out)
@@ -262,15 +221,15 @@ def main(argv: list[str] | None = None) -> int:
     for i in range(1, args.count + 1):
         rng_seed = f"{args.seed}:{i}"
         total_range = (20, 28) if i <= busy_n else (8, 14)
-        board, turn, ok = generate_position(rng_seed, total_range)
+        board = playout_position(rng_seed, total_range)
+        turn = "white" if board.turn == chess.WHITE else "black"
         stem = f"chess-{args.seed}{i}"
         img = render_board(board, turn)
         img.save(img_dir / f"{stem}.png")
-        gt = build_gt(board, turn, rng_seed, f"{stem}.png", ok)
+        gt = build_gt(board, turn, rng_seed, f"{stem}.png")
         (gt_dir / f"{stem}.json").write_text(
             json.dumps(gt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"  {stem}: {len(gt['occupied_squares'])} pieces, turn {turn}"
-              f"{'' if ok else ' (relaxed validation)'}")
+        print(f"  {stem}: {len(gt['occupied_squares'])} pieces, turn {turn}")
     print(f"wrote {args.count} images + GT files to {pack}")
     return 0
 

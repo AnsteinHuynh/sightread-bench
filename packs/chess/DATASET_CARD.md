@@ -22,7 +22,7 @@ configs:
     path: gt/*.json
 ---
 
-# SightRead — Chess pack v0.1 (ground truth + prompt)
+# SightRead — Chess pack v0.2 (ground truth + prompt)
 
 Procedurally generated chess positions for the **SightRead** benchmark: exact
 position extraction from rendered board images by vision-language models.
@@ -38,26 +38,41 @@ position extraction from rendered board images by vision-language models.
 |---|---|
 | `pack.yaml` | field spec: 10 fields with comparator types + grounding trap |
 | `prompt.md` | the extraction prompt shown to every model |
-| `gt/*.json` | 6 generated positions (3 busy 20-28 pieces, 3 sparse 8-14) |
+| `gt/*.json` | 6 playout positions (3 busy 20-28 pieces, 3 sparse 8-14) |
 
 Each GT state contains: side to move, the full square→piece map, both king
 squares, per-side piece and pawn counts, the rank-1 piece multiset, and the
 a-file occupancy count, plus passthrough provenance keys (`fen`, `seed`,
 `image`, `generator`).
 
-## Contamination-resistant by construction
+## Reachable and contamination-resistant by construction
 
-Positions are **randomly generated** (seeded RNG; seed stored in each GT) —
-no image matches any position in FEN databases or training corpora. Images
-are re-generable byte-identically:
+Positions are sampled from **seeded random chess playouts** that start from
+the standard starting position and play legal moves (captures preferred)
+until the piece count enters the target band. Every position therefore:
+
+- **arose from a real legal game** — pawn structures, castling rights and
+  promotions are all genuine; no "technically legal but impossible-looking"
+  boards (e.g. same-color double bishops can only appear if a promotion in
+  the actual playout produced them);
+- **matches no position in FEN databases or training corpora** (seeded
+  random play, not openings theory).
+
+Images are re-generable byte-identically (same python-chess major version —
+the `render` extra pins it):
 
 ```
-python tools/render_chess.py --out packs/chess --count 6 --seed 20260901
+python tools/render_chess.py --out packs/chess --count 6 --seed 20260828
 ```
 
 Rendering is PIL-only (Unicode piece glyphs from Segoe UI Symbol), so the
 pack has no cairo/svg dependencies. Images live in `packs/chess/images/`
 (gitignored by design — they are re-renderable from the committed seeds).
+
+Provenance: v0.1 placed random piece sets on an empty board with static
+legality checks; a reviewer caught a same-color double-bishop position
+there — legal only via promotion, but impossible-looking — and v0.2 replaced
+that generator with playout sampling.
 
 ## Grounding trap
 

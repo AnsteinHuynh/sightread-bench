@@ -156,14 +156,22 @@ def render_trap(trap: dict) -> str:
 
 
 def build_debug_view(pack_dir: Path, out_root: Path = DEBUG_ROOT) -> Path:
-    """(Re)build debug/<game>/ from a pack. Deterministic: wipes the game's
-    output dir first. Returns the game's output dir."""
+    """(Re)build debug/<game>/ from a pack. Sync-style: overwrites files in
+    place and best-effort removes stale ones, so the rebuild never hard-fails
+    because a viewer has an old image open (Windows file locks). Returns the
+    game's output dir."""
     pack = load_pack(pack_dir)
     out = out_root / pack.name
-    if out.exists():
-        shutil.rmtree(out)
-    (out / "images").mkdir(parents=True)
-    (out / "gt").mkdir()
+    (out / "images").mkdir(parents=True, exist_ok=True)
+    (out / "gt").mkdir(exist_ok=True)
+
+    def _warn(fn, path):
+        try:
+            fn()
+            return True
+        except OSError as exc:
+            print(f"warning: could not update {path}: {exc}", file=sys.stderr)
+            return False
 
     spec_names = [s.name for s in pack.specs]
     spec_rows = "".join(
@@ -173,21 +181,31 @@ def build_debug_view(pack_dir: Path, out_root: Path = DEBUG_ROOT) -> Path:
         for s in pack.specs)
 
     cards, nav = [], []
-    gt_stems = sorted(pack.gt)
+    kept_images, kept_gt = set(), set()
     img_stems = {p.stem: p for p in pack.images}
-    for stem in sorted(set(gt_stems) | set(img_stems)):
+    for stem in sorted(set(pack.gt) | set(img_stems)):
         image = img_stems.get(stem)
+        image_src = None
         if image:
-            shutil.copy2(image, out / "images" / image.name)
-            image_src = f"images/{image.name}"
-        else:
-            image_src = None
+            dest = out / "images" / image.name
+            _warn(lambda: shutil.copy2(image, dest), dest)
+            if dest.exists():      # fresh copy, or previous copy if locked
+                image_src = f"images/{image.name}"
+            kept_images.add(image.name)
         gt = pack.gt.get(stem, {})
-        (out / "gt" / f"{stem}.json").write_text(
+        gt_path = out / "gt" / f"{stem}.json"
+        _warn(lambda: gt_path.write_text(
             json.dumps(gt, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
-            encoding="utf-8")
+            encoding="utf-8"), gt_path)
+        kept_gt.add(f"{stem}.json")
         cards.append(render_state_card(stem, image_src, gt, spec_names))
         nav.append(f'<a href="#{html.escape(stem)}">{html.escape(stem)}</a>')
+
+    # best-effort cleanup of files from previous generations (old seeds etc.)
+    for sub, kept in (("images", kept_images), ("gt", kept_gt)):
+        for stale in (out / sub).iterdir():
+            if stale.name not in kept:
+                _warn(lambda p=stale: p.unlink(), stale)
 
     traps = pack.grounding_traps or []
     trap_html = "\n".join(render_trap(t) for t in traps) or \

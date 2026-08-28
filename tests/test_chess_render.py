@@ -14,42 +14,62 @@ _spec = importlib.util.spec_from_file_location("render_chess", REPO / "tools" / 
 rc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rc)
 
-SEED = "20260901:4"
+SEED = "20260828:4"
 
 
-class TestGeneratePosition(unittest.TestCase):
+class TestPlayoutPosition(unittest.TestCase):
     def test_seed_reproducible(self):
-        b1, t1, ok1 = rc.generate_position(SEED, (8, 14))
-        b2, t2, ok2 = rc.generate_position(SEED, (8, 14))
+        b1 = rc.playout_position(SEED, (8, 14))
+        b2 = rc.playout_position(SEED, (8, 14))
         self.assertEqual(b1.fen(), b2.fen())
-        self.assertEqual(t1, t2)
-        self.assertEqual(ok1, ok2)
 
-    def test_legality_rules(self):
+    def test_positions_are_reachable_legal_games(self):
         for seed in ("s1", "s2", "s3"):
             for rng in ((20, 28), (8, 14)):
-                board, turn, _ = rc.generate_position(f"{seed}:{rng}", rng)
+                board = rc.playout_position(f"{seed}:{rng}", rng)
+                # fully valid, non-terminal, mid-game (real plies were played)
+                self.assertTrue(board.is_valid())
+                self.assertFalse(board.is_game_over())
+                self.assertGreater(board.fullmove_number, 1)
+                # piece count within the requested band
+                n = len(board.piece_map())
+                self.assertLessEqual(rng[0], n)
+                self.assertGreaterEqual(rng[1], n)
+                # kings present, not adjacent, never capturable
                 wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
                 self.assertIsNotNone(wk)
                 self.assertIsNotNone(bk)
-                # kings not adjacent
                 self.assertGreater(max(abs(chess.square_file(wk) - chess.square_file(bk)),
                                        abs(chess.square_rank(wk) - chess.square_rank(bk))), 1)
-                # pawns only on ranks 2-7, at most 8 per side
+                # pawns only on ranks 2-7, at most 8 per side (legal play guarantees
+                # this; asserted so a generator regression cannot slip through)
+                pawns = {chess.WHITE: 0, chess.BLACK: 0}
                 for sq, piece in board.piece_map().items():
                     if piece.piece_type == chess.PAWN:
                         self.assertIn(chess.square_rank(sq) + 1, (2, 3, 4, 5, 6, 7))
-                for color in (chess.WHITE, chess.BLACK):
-                    self.assertLessEqual(
-                        sum(1 for p in board.piece_map().values()
-                            if p.piece_type == chess.PAWN and p.color == color), 8)
-                # total pieces within the requested range
-                self.assertLessEqual(rng[0], len(board.piece_map()))
-                self.assertGreaterEqual(rng[1], len(board.piece_map()))
+                        pawns[piece.color] += 1
+                self.assertLessEqual(pawns[chess.WHITE], 8)
+                self.assertLessEqual(pawns[chess.BLACK], 8)
                 # side NOT to move is not in check
-                mover = chess.WHITE if turn == "white" else chess.BLACK
-                opp_king = board.king(not mover)
-                self.assertFalse(board.is_attacked_by(mover, opp_king))
+                mover = board.turn
+                self.assertFalse(board.is_attacked_by(mover, board.king(not mover)))
+                # castling rights are genuine (no phantoms)
+                self.assertEqual(board.castling_rights, board.clean_castling_rights())
+
+    def test_bishops_never_suspicious(self):
+        # every side with 2 bishops must show one light + one dark square
+        # UNLESS a promotion produced the extra - allowed only because the
+        # playout guarantees reachability; still, v0.2 seeds must be clean
+        for seed in ("s1", "s2", "s3", "s4"):
+            board = rc.playout_position(f"{seed}", (20, 28))
+            for side in (chess.WHITE, chess.BLACK):
+                bishops = [sq for sq, p in board.piece_map().items()
+                           if p.piece_type == chess.BISHOP and p.color == side]
+                if len(bishops) > 1:
+                    shades = {(chess.square_file(sq) + chess.square_rank(sq)) % 2
+                              for sq in bishops}
+                    self.assertEqual(len(shades), 2,
+                                     f"same-color bishop pair without provenance in seed {seed}")
 
 
 class TestRenderDeterminism(unittest.TestCase):
@@ -76,6 +96,11 @@ class TestGroundTruthConsistency(unittest.TestCase):
             with self.subTest(gt=gtf.name):
                 gt = json.loads(gtf.read_text(encoding="utf-8"))
                 board = chess.Board(gt["fen"])
+                # the recorded position is a legal, non-terminal mid-game state
+                self.assertTrue(board.is_valid())
+                self.assertFalse(board.is_game_over())
+                self.assertEqual("white" if board.turn == chess.WHITE else "black",
+                                 gt["turn"])
                 # re-derive the GT fields from the FEN and compare
                 self.assertEqual(gt["occupied_squares"], rc.build_gt(
                     board, gt["turn"], gt["seed"], gt["image"])["occupied_squares"])
@@ -118,6 +143,7 @@ class TestPackLoads(unittest.TestCase):
         pack = load_pack(REPO / "packs" / "chess")
         self.assertEqual(pack.name, "chess")
         self.assertEqual(len(pack.specs), 10)
+        self.assertEqual(pack.meta["version"], "0.2.0")
         problems = check_pack(pack)
         # images are gitignored (regenerated locally); on a fresh clone only
         # image-absence problems are allowed

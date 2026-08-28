@@ -1,11 +1,14 @@
 game: chess
-version: 0.1.0
+version: 0.2.0
 description: >
   Full chess position extraction from rendered board images: side to move,
   every occupied square (square -> piece token), both king squares, per-side
   piece and pawn counts, the piece multiset on rank 1, and the a-file
-  occupancy count. Positions are procedurally generated (see
-  tools/render_chess.py) so no image matches a memorized standard position.
+  occupancy count. Positions are sampled from seeded random chess playouts
+  that start from the standard starting position (see tools/render_chess.py),
+  so every position is reachable by legal play - genuine pawn structures,
+  castling rights and promotions - and no image matches a memorized standard
+  position.
 prompt: prompt.md
 extract: extract.py
 image_dir: images
@@ -25,7 +28,7 @@ fields:
 
 grounding_traps:
   # The example embedded in prompt.md is the STANDARD STARTING POSITION,
-  # which matches NO image in this pack (generated positions have 8-28
+  # which matches NO image in this pack (playout positions have 8-28
   # pieces). A model whose parsed occupied_squares equals this echoed the
   # memorized starting position instead of reading the image - SightRead's
   # grounding-fidelity signal, same mechanism as the mahjong pack's

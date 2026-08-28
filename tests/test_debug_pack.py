@@ -76,11 +76,21 @@ class TestBuildDebugView(unittest.TestCase):
         state = json.loads(gts[0].read_text(encoding="utf-8"))
         self.assertIn("occupied_squares", state)
         page = (out / "index.html").read_text(encoding="utf-8")
-        self.assertIn("chess-202609011", page)
+        self.assertIn(gts[0].stem, page)          # current stems referenced
         self.assertIn("occupied_squares", page)
         self.assertIn("copied_starting_position", page)
         # self-contained: images referenced relatively, no absolute paths
         self.assertIn('src="images/', page)
+
+    def test_rebuild_removes_stale_states(self):
+        out = dbg.build_debug_view(REPO_ROOT / "packs" / "chess", self.tmp)
+        stale_img = out / "images" / "chess-OLD1.png"
+        stale_gt = out / "gt" / "chess-OLD1.json"
+        stale_img.write_bytes(b"stale")
+        stale_gt.write_text("{}")
+        dbg.build_debug_view(REPO_ROOT / "packs" / "chess", self.tmp)
+        self.assertFalse(stale_img.exists())
+        self.assertFalse(stale_gt.exists())
 
     def test_rebuild_is_deterministic(self):
         first = dbg.build_debug_view(REPO_ROOT / "packs" / "chess", self.tmp)
