@@ -25,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 analysis = ["pandas>=2.0", "matplotlib>=3.8"]
-render = ["chess>=1.11"]
+render = ["chess>=1.11", "pillow>=10.1"]
 
 [project.scripts]
 sightread = "sightread.cli:main"

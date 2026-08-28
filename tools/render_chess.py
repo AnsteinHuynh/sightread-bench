@@ -40,8 +40,42 @@ LIGHT, DARK = "#f0d9b5", "#b58863"
 BORDER = "#6b5a48"
 BAR_BG, LABEL_GRAY, TEXT_GRAY = "#f2f0ec", "#8a8a8a", "#333333"
 
-SEGUISYM = r"C:\Windows\Fonts\seguisym.ttf"
-SEGOEUI = r"C:\Windows\Fonts\segoeui.ttf"
+# Font candidates, first existing path wins. Windows Segoe fonts keep local
+# renders byte-identical to the originals; DejaVu (present on Linux CI and
+# most distros) covers the chess glyphs there; PIL's scalable default is the
+# last resort so rendering never hard-fails on an exotic system.
+_SYMBOL_FONT_CANDIDATES = (
+    r"C:\Windows\Fonts\seguisym.ttf",                               # Windows
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",              # Debian/Ubuntu
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",                       # Fedora
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",         # macOS
+)
+_TEXT_FONT_CANDIDATES = (
+    r"C:\Windows\Fonts\segoeui.ttf",                                # Windows
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",              # Debian/Ubuntu
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",                       # Fedora
+    "/System/Library/Fonts/Helvetica.ttc",                          # macOS
+)
+
+
+def _first_existing(candidates: tuple[str, ...]) -> str | None:
+    for p in candidates:
+        if Path(p).is_file():
+            return p
+    return None
+
+
+_SYMBOL_FONT = _first_existing(_SYMBOL_FONT_CANDIDATES)
+_TEXT_FONT = _first_existing(_TEXT_FONT_CANDIDATES)
+
+
+def _font(path: str | None, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    if path is not None:
+        return ImageFont.truetype(path, size)
+    try:
+        return ImageFont.load_default(size=size)    # Pillow >= 10.1, scalable
+    except TypeError:
+        return ImageFont.load_default()
 
 GLYPH = {"king": "\u265A", "queen": "\u265B", "rook": "\u265C",
          "bishop": "\u265D", "knight": "\u265E", "pawn": "\u265F"}
@@ -58,10 +92,6 @@ TOKEN = {  # python-chess Piece -> canonical pack token
 }
 
 RETRY_LIMIT = 500
-
-
-def _font(path: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(path, size)
 
 
 # ---------------------------------------------------------------- position generation
@@ -176,9 +206,9 @@ def build_gt(board: chess.Board, turn: str, seed, image_name: str,
 def render_board(board: chess.Board, turn: str) -> Image.Image:
     img = Image.new("RGB", (WIDTH, HEIGHT), BAR_BG)
     d = ImageDraw.Draw(img)
-    piece_font = _font(SEGUISYM, int(SQ * 0.72))
-    label_font = _font(SEGOEUI, 24)
-    bar_font = _font(SEGOEUI, 30)
+    piece_font = _font(_SYMBOL_FONT, int(SQ * 0.72))
+    label_font = _font(_TEXT_FONT, 24)
+    bar_font = _font(_TEXT_FONT, 30)
 
     # turn indicator bar
     d.rectangle([0, 0, WIDTH, TOP], fill=BAR_BG)

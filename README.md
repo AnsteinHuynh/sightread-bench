@@ -128,6 +128,20 @@ sightread --version
 Your prompt now starts with `(venv)` — commands use the isolated environment,
 not your system Python.
 
+## Updating
+
+- **Windows:** double-click `update.bat`
+- **macOS / Linux:** `./update.sh`
+
+The updater pulls the latest code and refreshes the venv. Manual equivalent:
+
+```bash
+cd sightread-bench
+git pull                        # get the latest code
+venv\Scripts\activate           # Windows  (macOS/Linux: source venv/bin/activate)
+pip install -e .                # refresh dependencies
+```
+
 ## Your first command
 
 With the venv active:
