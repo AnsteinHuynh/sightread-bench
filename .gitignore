@@ -39,3 +39,6 @@ docs/NAMECLAIMS.md
 
 # Generated Space upload copy (leaderboard/results.csv is the home)
 space/results.csv
+
+# Fresh-clone test target (local-only)
+sightread-benchCloneFromGithub/
