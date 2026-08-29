@@ -1,0 +1,52 @@
+[
+  {
+    "name": "G_512_s8_tx1024",
+    "pipeline_type": "512",
+    "ss": {
+      "steps": 8
+    },
+    "shape": {
+      "steps": 8
+    },
+    "tex": {
+      "steps": 8
+    },
+    "texture_size": 1024,
+    "remesh": false,
+    "seconds": 32.7,
+    "peak_vram_gb": 3.03,
+    "faces": 2454,
+    "verts": 1992,
+    "base_color_tex": [
+      1024,
+      1024
+    ],
+    "mr_tex": true,
+    "glb": "<repo>\\trellis2\\outputs\\sweep\\G_512_s8_tx1024.glb"
+  },
+  {
+    "name": "H_512_s12_tx1024",
+    "pipeline_type": "512",
+    "ss": {
+      "steps": 12
+    },
+    "shape": {
+      "steps": 12
+    },
+    "tex": {
+      "steps": 12
+    },
+    "texture_size": 1024,
+    "remesh": false,
+    "seconds": 27.8,
+    "peak_vram_gb": 3.24,
+    "faces": 2405,
+    "verts": 1973,
+    "base_color_tex": [
+      1024,
+      1024
+    ],
+    "mr_tex": true,
+    "glb": "<repo>\\trellis2\\outputs\\sweep\\H_512_s12_tx1024.glb"
+  }
+]

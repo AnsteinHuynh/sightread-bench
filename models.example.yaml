@@ -2,6 +2,11 @@
 # All models use the OpenAI-compatible chat/completions transport; local
 # llama-server exposes the same API at /v1, so one code path serves both.
 #
+# Secrets: `api_key_env` names an environment variable (the CLI auto-loads a
+# root .env if present; real env vars win). Prefer it over a literal
+# `api_key:` so keys never sit in this file. Resolution is checked up front:
+# a run with an unresolvable key aborts before spending anything.
+#
 # Settings philosophy (from the original benchmark): use each provider's
 # RECOMMENDED settings verbatim; 3 runs measure sampling variance.
 

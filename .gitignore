@@ -50,3 +50,27 @@ debug/
 
 # Stockfish binary (local-only, user-provided - never redistribute)
 tools/Stockfish/
+
+# a huge 3d render
+blender-5.2.1-windows-x64/
+
+# Blender experiment scripts/models (local until kerok approves for public set)
+blenderassets/
+
+# TRELLIS.2 (local AI 3D-generation install) - SELECTIVE tracking:
+# tracked: install docs, root helper scripts, sweep scripts + findings + renders
+# local-only: src/ (385MB), extensions/ (829MB), weights/ (15.5GB), caches, logs, meshes
+trellis2/**
+!trellis2/docs/
+!trellis2/docs/**
+!trellis2/*.py
+!trellis2/outputs/
+!trellis2/outputs/sweep/
+!trellis2/outputs/sweep/RECOMMENDATION.md
+!trellis2/outputs/sweep/reference_tile.png
+!trellis2/outputs/sweep/results.json
+!trellis2/outputs/sweep/sweep_log.txt
+!trellis2/outputs/sweep/scripts/
+!trellis2/outputs/sweep/scripts/**
+!trellis2/outputs/sweep/renders/
+!trellis2/outputs/sweep/renders/**

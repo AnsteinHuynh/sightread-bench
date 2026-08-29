@@ -1,0 +1,37 @@
+[SPARSE] Conv backend: flex_gemm; Attention backend: sdpa
+loading pipeline ...
+[ATTENTION] Using backend: sdpa
+
+Loading weights:   0%|          | 0/415 [00:00<?, ?it/s]
+Loading weights:  87%|████████▋ | 362/415 [00:00<00:00, 3614.75it/s]
+Loading weights: 100%|██████████| 415/415 [00:00<00:00, 3767.74it/s]
+
+Loading weights:   0%|          | 0/754 [00:00<?, ?it/s]
+Loading weights:  69%|██████▉   | 521/754 [00:00<00:00, 5168.62it/s]
+Loading weights: 100%|██████████| 754/754 [00:00<00:00, 5069.78it/s]
+pipeline loaded in 113.1s
+
+===== A_512_s4_tx512 =====
+<miniconda3>\envs\trellis2\lib\site-packages\torch\nn\modules\module.py:1329: UserWarning: expandable_segments not supported on this platform (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\c10/cuda/CUDAAllocatorConfig.h:28.)
+  return t.to(
+
+Sampling sparse structure:   0%|          | 0/4 [00:00<?, ?it/s]
+Sampling sparse structure:  25%|██▌       | 1/4 [00:00<00:01,  1.97it/s]
+Sampling sparse structure:  50%|█████     | 2/4 [00:00<00:00,  3.09it/s]
+Sampling sparse structure:  75%|███████▌  | 3/4 [00:00<00:00,  3.32it/s]
+Sampling sparse structure: 100%|██████████| 4/4 [00:01<00:00,  3.43it/s]
+Sampling sparse structure: 100%|██████████| 4/4 [00:01<00:00,  3.19it/s]
+
+Sampling shape SLat:   0%|          | 0/4 [00:00<?, ?it/s]
+Sampling shape SLat:  25%|██▌       | 1/4 [00:01<00:03,  1.01s/it]
+Sampling shape SLat:  50%|█████     | 2/4 [00:01<00:01,  1.14it/s]
+Sampling shape SLat:  75%|███████▌  | 3/4 [00:02<00:00,  1.19it/s]
+Sampling shape SLat: 100%|██████████| 4/4 [00:02<00:00,  1.51it/s]
+Sampling shape SLat: 100%|██████████| 4/4 [00:02<00:00,  1.34it/s]
+
+Sampling texture SLat:   0%|          | 0/4 [00:00<?, ?it/s]
+Sampling texture SLat:  25%|██▌       | 1/4 [00:00<00:01,  2.55it/s]
+Sampling texture SLat:  50%|█████     | 2/4 [00:00<00:00,  2.54it/s]
+Sampling texture SLat:  75%|███████▌  | 3/4 [00:01<00:00,  2.55it/s]
+Sampling texture SLat: 100%|██████████| 4/4 [00:01<00:00,  2.55it/s]
+Sampling texture SLat: 100%|██████████| 4/4 [00:01<00:00,  2.55it/s]

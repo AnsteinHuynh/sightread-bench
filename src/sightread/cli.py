@@ -9,7 +9,7 @@ from pathlib import Path
 from . import __version__
 from .pack import check_pack, load_pack
 from .report import score_all, write_reports
-from .runner import load_models, run_pack
+from .runner import load_env_file, load_models, run_pack
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -49,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "run":
+        load_env_file()  # repo-root .env if present (real env vars win)
         pack = load_pack(args.pack)
         models = load_models(args.models)
         calls = run_pack(pack, models, args.out, runs=args.runs)
